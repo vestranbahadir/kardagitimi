@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VestraDAO Kâr Dağıtım Hesaplayıcı</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: #000;
+    background-image:
+      radial-gradient(circle at 15% 20%, rgba(242, 101, 34, 0.08) 0%, transparent 40%),
+      radial-gradient(circle at 85% 80%, rgba(242, 101, 34, 0.05) 0%, transparent 40%),
+      linear-gradient(135deg, #0a0a0a 0%, #1a1a1a 100%);
+    color: #fff;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  .container { max-width: 1300px; margin: 0 auto; padding: 30px 20px; }
+
+  /* Header */
+  .header {
+    text-align: center;
+    padding: 20px 0 30px;
+    border-bottom: 1px solid rgba(242, 101, 34, 0.3);
+    margin-bottom: 35px;
+  }
+  .logo {
+    color: #F26522;
+    font-size: 2.4em;
+    font-weight: 700;
+    letter-spacing: -1px;
+    text-shadow: 0 0 30px rgba(242, 101, 34, 0.4);
+  }
+  .logo::before {
+    content: "◆ ";
+    font-size: 0.8em;
+  }
+  .subtitle {
+    color: #999;
+    margin-top: 8px;
+    font-size: 1.05em;
+    letter-spacing: 0.5px;
+  }
+  .tagline {
+    color: #F26522;
+    font-size: 0.85em;
+    margin-top: 4px;
+    font-style: italic;
+    opacity: 0.7;
+  }
+
+  /* Layout */
+  .layout {
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    gap: 30px;
+  }
+  @media (max-width: 950px) {
+    .layout { grid-template-columns: 1fr; }
+  }
+
+  /* Input Panel */
+  .input-panel {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(242, 101, 34, 0.25);
+    border-radius: 16px;
+    padding: 28px;
+    height: fit-content;
+    backdrop-filter: blur(10px);
+    position: sticky;
+    top: 20px;
+  }
+  .panel-title {
+    color: #F26522;
+    font-size: 1.2em;
+    font-weight: 600;
+    margin-bottom: 22px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .panel-title::before {
+    content: "";
+    width: 4px;
+    height: 18px;
+    background: #F26522;
+    border-radius: 2px;
+  }
+
+  .input-group {
+    margin-bottom: 22px;
+  }
+  .input-group label {
+    display: block;
+    color: #ccc;
+    font-size: 0.9em;
+    margin-bottom: 8px;
+    font-weight: 500;
+  }
+  .input-group .hint {
+    color: #777;
+    font-size: 0.78em;
+    margin-top: 5px;
+    line-height: 1.4;
+  }
+  .input-wrapper {
+    position: relative;
+  }
+  .input-wrapper .prefix {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #F26522;
+    font-weight: 600;
+    font-size: 1.1em;
+    pointer-events: none;
+  }
+  .input-wrapper input {
+    width: 100%;
+    padding: 14px 16px 14px 30px;
+    background: rgba(0, 0, 0, 0.4);
+    border: 2px solid rgba(242, 101, 34, 0.3);
+    border-radius: 10px;
+    color: #fff;
+    font-size: 1.05em;
+    font-family: inherit;
+    transition: all 0.2s ease;
+    font-weight: 500;
+  }
+  .input-wrapper input.no-prefix {
+    padding-left: 16px;
+  }
+  .input-wrapper input:focus {
+    outline: none;
+    border-color: #F26522;
+    background: rgba(0, 0, 0, 0.6);
+    box-shadow: 0 0 0 3px rgba(242, 101, 34, 0.15);
+  }
+  /* Hide spinner */
+  input[type=number]::-webkit-inner-spin-button,
+  input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  input[type=number] { -moz-appearance: textfield; }
+
+  .preset-buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 25px;
+  }
+  .preset-btn {
+    background: rgba(242, 101, 34, 0.1);
+    border: 1px solid rgba(242, 101, 34, 0.3);
+    color: #F26522;
+    padding: 8px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.85em;
+    font-weight: 600;
+    font-family: inherit;
+    transition: all 0.2s ease;
+  }
+  .preset-btn:hover {
+    background: #F26522;
+    color: #fff;
+  }
+
+  .calculate-btn {
+    width: 100%;
+    background: linear-gradient(135deg, #F26522 0%, #d54f12 100%);
+    color: white;
+    border: none;
+    padding: 16px;
+    font-size: 1.05em;
+    font-weight: 700;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 20px rgba(242, 101, 34, 0.3);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-family: inherit;
+  }
+  .calculate-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 25px rgba(242, 101, 34, 0.5);
+  }
+  .calculate-btn:active { transform: translateY(0); }
+
+  /* Results */
+  .results-panel {
+    display: none;
+  }
+  .results-panel.active {
+    display: block;
+    animation: fadeIn 0.5s ease;
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .summary-bar {
+    background: linear-gradient(135deg, rgba(242, 101, 34, 0.15) 0%, rgba(242, 101, 34, 0.05) 100%);
+    border: 1px solid rgba(242, 101, 34, 0.4);
+    border-radius: 16px;
+    padding: 22px 28px;
+    margin-bottom: 25px;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 20px;
+  }
+  @media (max-width: 700px) {
+    .summary-bar { grid-template-columns: 1fr; gap: 12px; }
+  }
+  .summary-item {
+    text-align: center;
+  }
+  .summary-item .label {
+    color: #999;
+    font-size: 0.8em;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+  }
+  .summary-item .value {
+    color: #fff;
+    font-size: 1.5em;
+    font-weight: 700;
+  }
+  .summary-item .value.highlight { color: #F26522; }
+
+  /* Cards */
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 18px;
+    margin-bottom: 30px;
+  }
+  .card {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(242, 101, 34, 0.25);
+    border-radius: 14px;
+    padding: 22px;
+    position: relative;
+    overflow: hidden;
+    transition: all 0.3s ease;
+  }
+  .card:hover {
+    transform: translateY(-3px);
+    border-color: rgba(242, 101, 34, 0.5);
+    box-shadow: 0 10px 30px rgba(242, 101, 34, 0.1);
+  }
+  .card::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 3px;
+    background: var(--card-color, #F26522);
+  }
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  .card-title {
+    color: #fff;
+    font-size: 1.05em;
+    font-weight: 600;
+  }
+  .card-percent {
+    color: var(--card-color, #F26522);
+    font-size: 0.9em;
+    font-weight: 700;
+    background: rgba(255, 255, 255, 0.05);
+    padding: 3px 10px;
+    border-radius: 6px;
+  }
+  .card-total {
+    color: #fff;
+    font-size: 1.6em;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .card-total .currency { color: #F26522; font-size: 0.75em; margin-right: 4px; }
+  .card-per-unit {
+    color: #aaa;
+    font-size: 0.85em;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px dashed rgba(255, 255, 255, 0.1);
+  }
+  .card-per-unit .amount {
+    color: #58d68d;
+    font-weight: 700;
+    font-size: 1.1em;
+  }
+  .card-count {
+    color: #777;
+    font-size: 0.78em;
+    margin-top: 4px;
+  }
+
+  /* Chart */
+  .chart-section {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(242, 101, 34, 0.25);
+    border-radius: 16px;
+    padding: 25px;
+    margin-bottom: 25px;
+  }
+  .chart-title {
+    color: #F26522;
+    font-size: 1.1em;
+    font-weight: 600;
+    margin-bottom: 18px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .chart-title::before {
+    content: "";
+    width: 4px;
+    height: 16px;
+    background: #F26522;
+    border-radius: 2px;
+  }
+  .chart-container {
+    position: relative;
+    height: 320px;
+    max-width: 500px;
+    margin: 0 auto;
+  }
+
+  /* Table */
+  .table-section {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(242, 101, 34, 0.25);
+    border-radius: 16px;
+    padding: 25px;
+    overflow-x: auto;
+  }
+  .table-section .chart-title { margin-bottom: 18px; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.92em;
+  }
+  thead th {
+    text-align: left;
+    color: #F26522;
+    font-weight: 600;
+    padding: 12px 14px;
+    border-bottom: 2px solid rgba(242, 101, 34, 0.3);
+    text-transform: uppercase;
+    font-size: 0.78em;
+    letter-spacing: 1px;
+  }
+  thead th.right { text-align: right; }
+  tbody td {
+    padding: 14px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    color: #ddd;
+  }
+  tbody td.right { text-align: right; }
+  tbody td.bold { font-weight: 700; color: #fff; }
+  tbody td.green { color: #58d68d; font-weight: 600; }
+  tbody tr:hover { background: rgba(242, 101, 34, 0.04); }
+  tbody tr:last-child td { border-bottom: none; }
+  .wallet-dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    margin-right: 10px;
+    vertical-align: middle;
+  }
+
+  /* Empty state */
+  .empty-state {
+    text-align: center;
+    padding: 80px 30px;
+    color: #666;
+  }
+  .empty-state .icon {
+    font-size: 4em;
+    margin-bottom: 18px;
+    opacity: 0.3;
+  }
+  .empty-state h3 {
+    color: #aaa;
+    font-size: 1.4em;
+    margin-bottom: 10px;
+    font-weight: 500;
+  }
+  .empty-state p {
+    color: #777;
+    line-height: 1.5;
+    max-width: 380px;
+    margin: 0 auto;
+  }
+
+  /* Info note */
+  .info-note {
+    background: rgba(242, 101, 34, 0.06);
+    border-left: 3px solid #F26522;
+    padding: 14px 18px;
+    border-radius: 8px;
+    margin-bottom: 22px;
+    color: #ccc;
+    font-size: 0.88em;
+    line-height: 1.6;
+  }
+  .info-note strong { color: #F26522; }
+
+  /* Footer */
+  .footer {
+    text-align: center;
+    padding: 40px 20px 20px;
+    color: #555;
+    font-size: 0.82em;
+    margin-top: 30px;
+    border-top: 1px solid rgba(255, 255, 255, 0.05);
+  }
+  .footer a { color: #F26522; text-decoration: none; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <div class="logo">VestraDAO</div>
+    <div class="subtitle">Brolyz Kâr Dağıtım Hesaplayıcı</div>
+    <div class="tagline">Reshaping the Finance with VestraDAO</div>
+  </div>
+
+  <div class="layout">
+
+    <!-- INPUT PANEL -->
+    <div class="input-panel">
+      <div class="panel-title">Parametreler</div>
+
+      <div class="info-note">
+        Brolyz net kârının <strong>%50'si</strong> platform geliştirmeye, kalan <strong>%50'si</strong> stakeholder havuzuna dağıtılır.
+      </div>
+
+      <div class="input-group">
+        <label for="profit">Brolyz Net Kâr Tutarı</label>
+        <div class="input-wrapper">
+          <span class="prefix">$</span>
+          <input type="number" id="profit" placeholder="2000000" min="0" step="1000">
+        </div>
+        <div class="hint">Brolyz platformunun ilgili dönemdeki toplam net kârı</div>
+      </div>
+
+      <div class="preset-buttons">
+        <button class="preset-btn" onclick="setPreset(500000)">$500K</button>
+        <button class="preset-btn" onclick="setPreset(2000000)">$2M</button>
+        <button class="preset-btn" onclick="setPreset(10000000)">$10M</button>
+      </div>
+
+      <div class="input-group">
+        <label for="pwCount">Pro Wallet (PW) Sayısı</label>
+        <div class="input-wrapper">
+          <input type="number" id="pwCount" class="no-prefix" placeholder="262" min="1" step="1">
+        </div>
+        <div class="hint">Dönemde hak talep edebilecek toplam Pro Wallet sayısı</div>
+      </div>
+
+      <div class="input-group">
+        <label for="rwCount">Regular Wallet (RW) Sayısı</label>
+        <div class="input-wrapper">
+          <input type="number" id="rwCount" class="no-prefix" placeholder="2635" min="1" step="1">
+        </div>
+        <div class="hint">Dönemde hak talep edebilecek toplam Regular Wallet sayısı</div>
+      </div>
+
+      <button class="calculate-btn" onclick="calculate()">Hesapla</button>
+    </div>
+
+    <!-- RESULTS -->
+    <div>
+      <!-- Empty state -->
+      <div class="empty-state" id="emptyState">
+        <div class="icon">📊</div>
+        <h3>Parametreleri girin</h3>
+        <p>Soldaki paneli doldurun, "Hesapla" butonuna basın ve kâr dağılımının her cüzdan tipine kişi başı nasıl yansıdığını anında görün.</p>
+      </div>
+
+      <!-- Results panel -->
+      <div class="results-panel" id="resultsPanel">
+
+        <div class="summary-bar">
+          <div class="summary-item">
+            <div class="label">Toplam Net Kâr</div>
+            <div class="value highlight" id="sumProfit">—</div>
+          </div>
+          <div class="summary-item">
+            <div class="label">Platform Geliştirme (%50)</div>
+            <div class="value" id="sumPlatform">—</div>
+          </div>
+          <div class="summary-item">
+            <div class="label">Dağıtılacak Havuz (%50)</div>
+            <div class="value highlight" id="sumPool">—</div>
+          </div>
+        </div>
+
+        <div class="cards-grid" id="cardsGrid"></div>
+
+        <div class="chart-section">
+          <div class="chart-title">Dağıtım Görselleştirmesi</div>
+          <div class="chart-container">
+            <canvas id="pieChart"></canvas>
+          </div>
+        </div>
+
+        <div class="table-section">
+          <div class="chart-title">Detaylı Döküm</div>
+          <table>
+            <thead>
+              <tr>
+                <th>Cüzdan Tipi</th>
+                <th class="right">Pay (%)</th>
+                <th class="right">Toplam Tutar</th>
+                <th class="right">Cüzdan Sayısı</th>
+                <th class="right">Kişi Başı</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+  <div class="footer">
+    Whitepaper'daki kâr dağıtım modeli üzerinden hazırlanmıştır. Sayılar simülasyon amaçlıdır.
+  </div>
+
+</div>
+
+<script>
+// Dağıtım modeli — whitepaper ve örnekteki oranlar
+const WALLETS = [
+  { 
+    key: 'boss',
+    name: 'BOSS NFT (Çift)',
+    percent: 30,
+    count: 2,                    // 2 BOSS NFT (CMHBOSS + CMPBOSS)
+    countLabel: '2 adet (sabit)',
+    color: '#F26522',
+    description: '1 BOSS NFT başına'
+  },
+  {
+    key: 'cmle',
+    name: 'CMLE NFT Sahipleri',
+    percent: 45,
+    count: 500,                  // 500 CMLE NFT
+    countLabel: '500 adet (sabit)',
+    color: '#FFA552',
+    description: '1 CMLE NFT başına'
+  },
+  {
+    key: 'pw',
+    name: 'Pro Wallets (PW)',
+    percent: 20,
+    count: null,                 // Kullanıcı girer
+    countLabel: '',
+    color: '#58d68d',
+    description: '1 PW başına'
+  },
+  {
+    key: 'rw',
+    name: 'Regular Wallets (RW)',
+    percent: 5,
+    count: null,                 // Kullanıcı girer
+    countLabel: '',
+    color: '#5dade2',
+    description: '1 RW başına'
+  }
+];
+
+let pieChart = null;
+
+function setPreset(amount) {
+  document.getElementById('profit').value = amount;
+  // Preset değerlerle birlikte PW/RW için de varsayılan örnek ver
+  if (!document.getElementById('pwCount').value) {
+    document.getElementById('pwCount').value = 262;
+  }
+  if (!document.getElementById('rwCount').value) {
+    document.getElementById('rwCount').value = 2635;
+  }
+}
+
+function formatUSD(num) {
+  if (num >= 1000000) {
+    return '$' + (num / 1000000).toFixed(num >= 10000000 ? 1 : 2) + 'M';
+  }
+  if (num >= 1000) {
+    return '$' + (num / 1000).toFixed(num >= 100000 ? 0 : 1) + 'K';
+  }
+  return '$' + num.toFixed(2);
+}
+
+function formatFullUSD(num) {
+  return '$' + num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function calculate() {
+  const profit = parseFloat(document.getElementById('profit').value);
+  const pwCount = parseInt(document.getElementById('pwCount').value);
+  const rwCount = parseInt(document.getElementById('rwCount').value);
+
+  // Doğrulama
+  if (!profit || profit <= 0) {
+    alert('Lütfen geçerli bir net kâr tutarı girin.');
+    document.getElementById('profit').focus();
+    return;
+  }
+  if (!pwCount || pwCount < 1) {
+    alert('Lütfen Pro Wallet sayısını girin (en az 1).');
+    document.getElementById('pwCount').focus();
+    return;
+  }
+  if (!rwCount || rwCount < 1) {
+    alert('Lütfen Regular Wallet sayısını girin (en az 1).');
+    document.getElementById('rwCount').focus();
+    return;
+  }
+
+  // PW/RW sayılarını wallet modeline yerleştir
+  WALLETS[2].count = pwCount;
+  WALLETS[2].countLabel = pwCount + ' adet';
+  WALLETS[3].count = rwCount;
+  WALLETS[3].countLabel = rwCount + ' adet';
+
+  // Hesaplama
+  const platformShare = profit * 0.5;
+  const stakeholderPool = profit * 0.5;
+
+  // Özet bilgileri güncelle
+  document.getElementById('sumProfit').textContent = formatUSD(profit);
+  document.getElementById('sumPlatform').textContent = formatUSD(platformShare);
+  document.getElementById('sumPool').textContent = formatUSD(stakeholderPool);
+
+  // Kartlar
+  const cardsGrid = document.getElementById('cardsGrid');
+  cardsGrid.innerHTML = '';
+  WALLETS.forEach(w => {
+    const total = stakeholderPool * (w.percent / 100);
+    const perUnit = total / w.count;
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.style.setProperty('--card-color', w.color);
+    card.innerHTML = `
+      <div class="card-header">
+        <div class="card-title">${w.name}</div>
+        <div class="card-percent">${w.percent}%</div>
+      </div>
+      <div class="card-total"><span class="currency">$</span>${total.toLocaleString('en-US', { maximumFractionDigits: 0 })}</div>
+      <div class="card-per-unit">
+        <div style="color:#888; font-size:0.82em; margin-bottom:4px;">${w.description}</div>
+        <div class="amount">${formatFullUSD(perUnit)}</div>
+        <div class="card-count">${w.countLabel}</div>
+      </div>
+    `;
+    cardsGrid.appendChild(card);
+  });
+
+  // Tablo
+  const tableBody = document.getElementById('tableBody');
+  tableBody.innerHTML = '';
+  WALLETS.forEach(w => {
+    const total = stakeholderPool * (w.percent / 100);
+    const perUnit = total / w.count;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><span class="wallet-dot" style="background:${w.color}"></span><strong>${w.name}</strong></td>
+      <td class="right bold">${w.percent}%</td>
+      <td class="right">${formatFullUSD(total)}</td>
+      <td class="right">${w.count.toLocaleString('en-US')}</td>
+      <td class="right green">${formatFullUSD(perUnit)}</td>
+    `;
+    tableBody.appendChild(tr);
+  });
+
+  // Toplam satırı
+  const trTotal = document.createElement('tr');
+  trTotal.style.borderTop = '2px solid rgba(242,101,34,0.4)';
+  trTotal.innerHTML = `
+    <td class="bold">TOPLAM (Stakeholder Havuzu)</td>
+    <td class="right bold">100%</td>
+    <td class="right bold" style="color:#F26522">${formatFullUSD(stakeholderPool)}</td>
+    <td class="right">—</td>
+    <td class="right">—</td>
+  `;
+  tableBody.appendChild(trTotal);
+
+  // Pie chart
+  renderPieChart(stakeholderPool);
+
+  // Sonuçları göster
+  document.getElementById('emptyState').style.display = 'none';
+  document.getElementById('resultsPanel').classList.add('active');
+}
+
+function renderPieChart(pool) {
+  const ctx = document.getElementById('pieChart').getContext('2d');
+  
+  if (pieChart) {
+    pieChart.destroy();
+  }
+
+  pieChart = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: WALLETS.map(w => w.name),
+      datasets: [{
+        data: WALLETS.map(w => pool * (w.percent / 100)),
+        backgroundColor: WALLETS.map(w => w.color),
+        borderColor: '#0a0a0a',
+        borderWidth: 3,
+        hoverOffset: 12
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          position: 'bottom',
+          labels: {
+            color: '#ddd',
+            font: { size: 12, family: 'Segoe UI' },
+            padding: 15,
+            usePointStyle: true,
+            pointStyle: 'circle'
+          }
+        },
+        tooltip: {
+          backgroundColor: 'rgba(20, 20, 20, 0.95)',
+          titleColor: '#F26522',
+          bodyColor: '#fff',
+          borderColor: 'rgba(242, 101, 34, 0.5)',
+          borderWidth: 1,
+          padding: 14,
+          callbacks: {
+            label: function(context) {
+              const w = WALLETS[context.dataIndex];
+              return `${w.percent}% — ${formatFullUSD(context.parsed)}`;
+            }
+          }
+        }
+      }
+    }
+  });
+}
+
+// Enter ile hesapla
+document.addEventListener('keypress', (e) => {
+  if (e.key === 'Enter') calculate();
+});
+</script>
+</body>
+</html>
