@@ -212,12 +212,30 @@
     padding: 22px 28px;
     margin-bottom: 25px;
     display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
-    gap: 20px;
+    grid-template-columns: 1.2fr 1fr 1fr 1fr 1.2fr;
+    gap: 18px;
+    align-items: center;
   }
-  @media (max-width: 700px) {
+  @media (max-width: 900px) {
+    .summary-bar { grid-template-columns: 1fr 1fr; gap: 14px; }
+  }
+  @media (max-width: 500px) {
     .summary-bar { grid-template-columns: 1fr; gap: 12px; }
   }
+  .summary-item.featured {
+    background: rgba(242, 101, 34, 0.12);
+    border: 1px solid rgba(242, 101, 34, 0.4);
+    border-radius: 10px;
+    padding: 8px;
+  }
+  .summary-item.featured .label { color: #F26522; }
+  .summary-divider {
+    width: 1px;
+    height: 50px;
+    background: rgba(242, 101, 34, 0.2);
+    justify-self: center;
+  }
+  @media (max-width: 900px) { .summary-divider { display: none; } }
   .summary-item {
     text-align: center;
   }
@@ -449,22 +467,22 @@
       <div class="panel-title">Parametreler</div>
 
       <div class="info-note">
-        Brolyz net kârının <strong>%50'si</strong> platform geliştirmeye, kalan <strong>%50'si</strong> stakeholder havuzuna dağıtılır.
+        Whitepaper'a göre Brolyz net kârı 4 kategoriye bölünür: <strong>%50</strong> Platform geliştirme, <strong>%25</strong> DAO Paydaşları, <strong>%15</strong> Yakım, <strong>%10</strong> Staking havuzları. Aşağıdaki kartlar <strong>%25'lik paydaş havuzunun</strong> dağılımıdır.
       </div>
 
       <div class="input-group">
         <label for="profit">Brolyz Net Kâr Tutarı</label>
         <div class="input-wrapper">
           <span class="prefix">$</span>
-          <input type="number" id="profit" placeholder="2000000" min="0" step="1000">
+          <input type="number" id="profit" placeholder="4000000" min="0" step="1000">
         </div>
         <div class="hint">Brolyz platformunun ilgili dönemdeki toplam net kârı</div>
       </div>
 
       <div class="preset-buttons">
-        <button class="preset-btn" onclick="setPreset(500000)">$500K</button>
-        <button class="preset-btn" onclick="setPreset(2000000)">$2M</button>
-        <button class="preset-btn" onclick="setPreset(10000000)">$10M</button>
+        <button class="preset-btn" onclick="setPreset(1000000)">$1M</button>
+        <button class="preset-btn" onclick="setPreset(4000000)">$4M</button>
+        <button class="preset-btn" onclick="setPreset(20000000)">$20M</button>
       </div>
 
       <div class="input-group">
@@ -501,14 +519,22 @@
         <div class="summary-bar">
           <div class="summary-item">
             <div class="label">Toplam Net Kâr</div>
-            <div class="value highlight" id="sumProfit">—</div>
+            <div class="value" id="sumProfit">—</div>
           </div>
           <div class="summary-item">
-            <div class="label">Platform Geliştirme (%50)</div>
+            <div class="label">Platform (50%)</div>
             <div class="value" id="sumPlatform">—</div>
           </div>
           <div class="summary-item">
-            <div class="label">Dağıtılacak Havuz (%50)</div>
+            <div class="label">Yakım (15%)</div>
+            <div class="value" id="sumBurn">—</div>
+          </div>
+          <div class="summary-item">
+            <div class="label">Staking (10%)</div>
+            <div class="value" id="sumStaking">—</div>
+          </div>
+          <div class="summary-item featured">
+            <div class="label">⬇ Paydaş Havuzu (25%)</div>
             <div class="value highlight" id="sumPool">—</div>
           </div>
         </div>
@@ -645,13 +671,17 @@ function calculate() {
   WALLETS[3].count = rwCount;
   WALLETS[3].countLabel = rwCount + ' adet';
 
-  // Hesaplama
-  const platformShare = profit * 0.5;
-  const stakeholderPool = profit * 0.5;
+  // Hesaplama (Whitepaper sayfa 42'ye göre)
+  const platformShare   = profit * 0.50;  // %50 Platform geliştirme
+  const stakeholderPool = profit * 0.25;  // %25 DAO paydaşları
+  const burnShare       = profit * 0.15;  // %15 Yakım
+  const stakingShare    = profit * 0.10;  // %10 Staking havuzları
 
   // Özet bilgileri güncelle
   document.getElementById('sumProfit').textContent = formatUSD(profit);
   document.getElementById('sumPlatform').textContent = formatUSD(platformShare);
+  document.getElementById('sumBurn').textContent = formatUSD(burnShare);
+  document.getElementById('sumStaking').textContent = formatUSD(stakingShare);
   document.getElementById('sumPool').textContent = formatUSD(stakeholderPool);
 
   // Kartlar
